@@ -1,0 +1,36 @@
+{
+  "user": "ReasonedClub55",
+  "tagline": "Slashing Lynels with each prompt",
+  "label": "REGALIA // OPERATOR",
+  "about": [
+    "Cybersecurity professional learning software and studying penetration testing. Homelabbing and building timesaving automations are my top technical hobbies."
+  ],
+  "stack": [
+    "Proxmox",
+    "Arch Linux",
+    "Kali Linux",
+    "VS Code",
+    "Helix",
+    "Python",
+    "JavaScript",
+    "Node.js"
+  ],
+  "projects": [
+    {
+      "repo": "regalia-theme",
+      "description": "Design system for every app and tool: terminal, editor, desktop, browser and phone."
+    },
+    {
+      "repo": "CLIDriLL",
+      "description": "Http tool for studying terminal commands to speed up CLI interactions by practice."
+    }
+  ],
+  "stats": true,
+  "hideLanguages": [],
+  "links": [
+    {
+      "label": "LinkedIn",
+      "url": "https://www.linkedin.com/in/noah-lambe-4500a3243/"
+    }
+  ]
+}

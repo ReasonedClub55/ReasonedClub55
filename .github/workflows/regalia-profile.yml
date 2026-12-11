@@ -1,0 +1,52 @@
+# Draws the Regalia stats card from public GitHub numbers and publishes it on this repository's "stats" branch,
+# as one commit that replaces the last one. main is never written to: it keeps only your own commits.
+# Runs once a day, when profile.json or regalia/ changes, and from the Actions tab (Run workflow).
+name: Regalia profile
+
+on:
+  push:
+    branches: [main]
+    paths: ["profile.json", "regalia/**", ".github/workflows/regalia-profile.yml"]
+  schedule:
+    - cron: "17 7 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: regalia-profile
+  cancel-in-progress: false
+
+jobs:
+  stats:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check README.md and assets/ match profile.json
+        run: |
+          node regalia/render.mjs
+          if [ -n "$(git status --porcelain -- README.md assets)" ]; then
+            echo "::warning::README.md or assets/ are out of date: run node regalia/render.mjs and commit them"
+          fi
+
+      - name: Draw the stats card
+        run: node regalia/render.mjs --stats "$RUNNER_TEMP/stats"
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Publish it on the stats branch
+        run: |
+          git reset -q --hard && git clean -fdq
+          git fetch -q --depth=1 origin +stats:refs/remotes/origin/stats || true
+          git switch -q --orphan stats
+          cp "$RUNNER_TEMP"/stats/stats-*.svg .
+          git add stats-dark.svg stats-light.svg
+          if git rev-parse -q --verify refs/remotes/origin/stats >/dev/null && git diff --cached --quiet refs/remotes/origin/stats; then
+            echo "nothing changed"; exit 0
+          fi
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -q -m "Regalia stats card"
+          git push -q -f origin stats
