@@ -65,6 +65,37 @@ export function looks(palette) {
 }
 
 // ── pieces ──────────────────────────────────────────────────────────────────
+// The crown's shine, drawn in the crown's own pixel blocks (about 20px of skull.png each) and moved in steps like a sprite.
+const BLOCK = 4.4;
+const r1 = (n) => +n.toFixed(1);
+// a diagonal band of whole blocks, top left to bottom right: one rect per row
+function glintBand(k0, k1, rows = 26) {
+  const w = r1((k1 - k0 + 1) * BLOCK);
+  return Array.from({ length: rows * 2 + 1 }, (_, n) => n - rows)
+    .map((j) => `M${r1((j + k0) * BLOCK)} ${r1(j * BLOCK)}h${w}v${BLOCK}h${-w}z`).join("");
+}
+// a 4-point pixel star with arms `arm` blocks long, centered on (x, y)
+function star(x, y, arm) {
+  const cells = [[0, 0]];
+  for (let k = 1; k <= arm; k++) cells.push([k, 0], [-k, 0], [0, k], [0, -k]);
+  return cells.map(([a, b]) => `M${r1(x + (a - 0.5) * BLOCK)} ${r1(y + (b - 0.5) * BLOCK)}h${BLOCK}v${BLOCK}h-${BLOCK}z`).join("");
+}
+// one sparkle: three sprite frames that grow and shrink (small, medium, big, medium, small)
+function sparkle(x, y, arms, core, delay) {
+  return `<g class="tw" style="animation-delay:${delay}s"><path class="f1" d="${star(x, y, 0)}" fill="${core}"/>` +
+    `<g class="f2"><path d="${star(x, y, 1)}" fill="${arms}"/><path d="${star(x, y, 0)}" fill="${core}"/></g>` +
+    `<g class="f3"><path d="${star(x, y, 2)}" fill="${arms}"/><path d="${star(x, y, 1)}" fill="${core}"/></g></g>`;
+}
+const GLINT_STEPS = 27, GLINT_TRAVEL = (GLINT_STEPS * BLOCK * 4) / 2; // each step jumps 4 blocks
+const SHINE_CSS = `
+.shine{transform:translate(${-GLINT_TRAVEL}px,0);animation:shine 7s steps(${GLINT_STEPS}) 1.2s infinite}
+@keyframes shine{0%{transform:translate(${-GLINT_TRAVEL}px,0)}20%,100%{transform:translate(${GLINT_TRAVEL}px,0)}}
+.tw .f1,.tw .f2,.tw .f3{opacity:0;animation:7s steps(1) infinite;animation-delay:inherit}
+.tw .f1{animation-name:f1}.tw .f2{animation-name:f2}.tw .f3{animation-name:f3}
+@keyframes f1{0%{opacity:1}1.2%{opacity:0}4.8%{opacity:1}6%,100%{opacity:0}}
+@keyframes f2{0%{opacity:0}1.2%{opacity:1}2.4%{opacity:0}3.6%{opacity:1}4.8%,100%{opacity:0}}
+@keyframes f3{0%{opacity:0}2.4%{opacity:1}3.6%,100%{opacity:0}}`;
+
 export function banner(L, profile) {
   const W = 1200, H = 300, x0 = 64;
   const name = profile.user;
@@ -76,18 +107,27 @@ export function banner(L, profile) {
   const lastW = monoWidth(tagline[tagline.length - 1] ?? "", 20);
   const cursorY = tagY + (tagline.length - 1) * 30 - 17;
   const label = profile.label ?? "REGALIA // OPERATOR";
+  // the crown: centered in a soft glow, clear of the cyan bar at the bottom right (skull.png is 983x961)
+  const SH = 206, SW = Math.round(SH * 983 / 961), SX = W - 240, SY = 145;
+  const art = (x, y) => [r1(SX - SW / 2 + (x * SW) / 983), r1(SY - SH / 2 + (y * SH) / 961)]; // skull.png pixel -> banner
+  const dark = L.name === "dark";
   const top = tagline.length ? 86 : 112; // no tagline: the label and name sit level with the skull
   return svg(W, H, `${name}${profile.tagline ? ` · ${profile.tagline}` : ""}`, `
 ${fonts("title", "mono", "text")}
 ${MOTION}
 <style>
 .cur{animation:blink 1.1s steps(1) infinite}@keyframes blink{50%{opacity:0}}
+${SHINE_CSS}
 .scan{animation:scan 7s linear infinite}@keyframes scan{from{transform:translateY(0)}to{transform:translateY(${H + 60}px)}}
 </style>
 <defs>
   <linearGradient id="t" x2="1" y2="1"><stop stop-color="${L.accent}"/><stop offset="1" stop-color="${L.signal}"/></linearGradient>
   <linearGradient id="s" x2="0" y2="1"><stop stop-color="${L.signal}" stop-opacity="0"/><stop offset=".5" stop-color="${L.signal}" stop-opacity="${L.name === "dark" ? ".07" : ".06"}"/><stop offset="1" stop-color="${L.signal}" stop-opacity="0"/></linearGradient>
   <pattern id="g" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="${L.grid}" stroke-width="1"/></pattern>
+  <image id="skull" href="data:image/png;base64,${b64("skull.png")}" x="${SX - SW / 2}" y="${SY - SH / 2}" width="${SW}" height="${SH}" preserveAspectRatio="xMidYMid meet"/>
+  <filter id="skw"><feColorMatrix values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1 0"/></filter>
+  <mask id="skm"><use href="#skull" filter="url(#skw)"/></mask>
+  <radialGradient id="glow"><stop stop-color="${L.accent}" stop-opacity="${L.name === "dark" ? ".3" : ".14"}"/><stop offset=".55" stop-color="${L.cycle[2]}" stop-opacity="${L.name === "dark" ? ".09" : ".05"}"/><stop offset="1" stop-color="${L.signal}" stop-opacity="0"/></radialGradient>
   <clipPath id="c"><path d="${notch(0, 0, W, H, 38)}"/></clipPath>
 </defs>
 <path d="${notch(0, 0, W, H, 38)}" fill="${L.bg}"/>
@@ -98,8 +138,11 @@ ${MOTION}
 <path d="${notch(0.5, 0.5, W - 1, H - 1, 38)}" fill="none" stroke="${L.border}"/>
 <path d="M${x0} 38h96" stroke="${L.accent}" stroke-width="3"/>
 <path d="M${W - 160} ${H - 38}h96" stroke="${L.signal}" stroke-width="3"/>
-<path d="M${W - 330} 52h-18v18M${W - 64} 52h18v18M${W - 330} ${H - 52}h-18v-18M${W - 64} ${H - 52}h18v-18" fill="none" stroke="${L.signal}" stroke-width="2"/>
-<image href="data:image/png;base64,${b64("skull.png")}" x="${W - 318}" y="58" width="242" height="${H - 116}" preserveAspectRatio="xMidYMid meet"/>
+<ellipse cx="${SX}" cy="${SY}" rx="200" ry="150" fill="url(#glow)"/>
+<use href="#skull"/>
+<g mask="url(#skm)"><g transform="translate(${SX} ${SY})"><g class="shine"><path d="${glintBand(0, 2)}" fill="#fff" fill-opacity=".72"/><path d="${glintBand(4, 4)}" fill="#fff" fill-opacity=".5"/></g></g></g>
+${sparkle(...art(480, 8), dark ? "#e9b8ff" : "#c97cff", dark ? "#fff" : L.accent, 2.05)}
+${sparkle(...art(982, 232), dark ? "#ffe27a" : "#e0b100", dark ? "#fff" : L.cycle[3], 2.35)}
 <text x="${x0}" y="${top}" fill="${L.signal}" font-family="${MONO}" font-weight="700" font-size="18" letter-spacing="3">/// ${esc(label)}</text>
 <text x="${x0 - 4}" y="${top + 16 + size * 0.72}" fill="url(#t)" font-family="${TITLE}" font-weight="700" font-size="${size}">${esc(name)}</text>
 ${tagline.map((l, i) => `<text x="${x0}" y="${tagY + i * 30}" fill="${L.muted}" font-family="${TEXT}" font-weight="500" font-size="20">${esc(l)}</text>`).join("\n")}
