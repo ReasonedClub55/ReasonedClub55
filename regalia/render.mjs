@@ -69,7 +69,7 @@ export function looks(palette) {
 const BLOCK = 4.4;
 const r1 = (n) => +n.toFixed(1);
 // a diagonal band of whole blocks, top left to bottom right: one rect per row
-function glintBand(k0, k1, rows = 26) {
+function glintBand(k0, k1, rows = 30) {
   const w = r1((k1 - k0 + 1) * BLOCK);
   return Array.from({ length: rows * 2 + 1 }, (_, n) => n - rows)
     .map((j) => `M${r1((j + k0) * BLOCK)} ${r1(j * BLOCK)}h${w}v${BLOCK}h${-w}z`).join("");
@@ -86,7 +86,7 @@ function sparkle(x, y, arms, core, delay) {
     `<g class="f2"><path d="${star(x, y, 1)}" fill="${arms}"/><path d="${star(x, y, 0)}" fill="${core}"/></g>` +
     `<g class="f3"><path d="${star(x, y, 2)}" fill="${arms}"/><path d="${star(x, y, 1)}" fill="${core}"/></g></g>`;
 }
-const GLINT_STEPS = 27, GLINT_TRAVEL = (GLINT_STEPS * BLOCK * 4) / 2; // each step jumps 4 blocks
+const GLINT_STEPS = 29, GLINT_TRAVEL = (GLINT_STEPS * BLOCK * 4) / 2; // each step jumps 4 blocks
 const SHINE_CSS = `
 .shine{transform:translate(${-GLINT_TRAVEL}px,0);animation:shine 7s steps(${GLINT_STEPS}) 1.2s infinite}
 @keyframes shine{0%{transform:translate(${-GLINT_TRAVEL}px,0)}20%,100%{transform:translate(${GLINT_TRAVEL}px,0)}}
@@ -107,8 +107,11 @@ export function banner(L, profile) {
   const lastW = monoWidth(tagline[tagline.length - 1] ?? "", 20);
   const cursorY = tagY + (tagline.length - 1) * 30 - 17;
   const label = profile.label ?? "REGALIA // OPERATOR";
-  // the crown: centered in a soft glow, clear of the cyan bar at the bottom right (skull.png is 983x961)
-  const SH = 206, SW = Math.round(SH * 983 / 961), SX = W - 240, SY = 145;
+  // the crown (skull.png is 983x961): as tall as the banner allows with 32px above and below, centered in the
+  // space right of the name, and never so far right that its jaw reaches the cyan bar at the bottom right
+  const SH = 236, SW = Math.round((SH * 983) / 961), SY = H / 2;
+  const nameEnd = x0 - 4 + titleWidth(name, size);
+  const SX = Math.round(Math.min(965, Math.max(900, (nameEnd + W) / 2)));
   const art = (x, y) => [r1(SX - SW / 2 + (x * SW) / 983), r1(SY - SH / 2 + (y * SH) / 961)]; // skull.png pixel -> banner
   const dark = L.name === "dark";
   const top = tagline.length ? 86 : 112; // no tagline: the label and name sit level with the skull
@@ -127,7 +130,6 @@ ${SHINE_CSS}
   <image id="skull" href="data:image/png;base64,${b64("skull.png")}" x="${SX - SW / 2}" y="${SY - SH / 2}" width="${SW}" height="${SH}" preserveAspectRatio="xMidYMid meet"/>
   <filter id="skw"><feColorMatrix values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1 0"/></filter>
   <mask id="skm"><use href="#skull" filter="url(#skw)"/></mask>
-  <radialGradient id="glow"><stop stop-color="${L.accent}" stop-opacity="${L.name === "dark" ? ".3" : ".14"}"/><stop offset=".55" stop-color="${L.cycle[2]}" stop-opacity="${L.name === "dark" ? ".09" : ".05"}"/><stop offset="1" stop-color="${L.signal}" stop-opacity="0"/></radialGradient>
   <clipPath id="c"><path d="${notch(0, 0, W, H, 38)}"/></clipPath>
 </defs>
 <path d="${notch(0, 0, W, H, 38)}" fill="${L.bg}"/>
@@ -138,7 +140,6 @@ ${SHINE_CSS}
 <path d="${notch(0.5, 0.5, W - 1, H - 1, 38)}" fill="none" stroke="${L.border}"/>
 <path d="M${x0} 38h96" stroke="${L.accent}" stroke-width="3"/>
 <path d="M${W - 160} ${H - 38}h96" stroke="${L.signal}" stroke-width="3"/>
-<ellipse cx="${SX}" cy="${SY}" rx="200" ry="150" fill="url(#glow)"/>
 <use href="#skull"/>
 <g mask="url(#skm)"><g transform="translate(${SX} ${SY})"><g class="shine"><path d="${glintBand(0, 2)}" fill="#fff" fill-opacity=".72"/><path d="${glintBand(4, 4)}" fill="#fff" fill-opacity=".5"/></g></g></g>
 ${sparkle(...art(480, 8), dark ? "#e9b8ff" : "#c97cff", dark ? "#fff" : L.accent, 2.05)}
